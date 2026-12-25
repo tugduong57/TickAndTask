@@ -97,7 +97,7 @@ Grab the latest automated builds from **[GitHub Releases](https://github.com/tug
 
 ## Developer Quick Start
 
-**Prerequisites**: **Flutter `3.50.0+`** (Dart `>= 3.13.0`, channel `stable`), JDK 17 + Android SDK for Android, Visual Studio 2022 (*Desktop development with C++*) for Windows.
+**Prerequisites**: **Flutter `3.50.0+`** (Dart `>= 3.13.0`, channel `stable`), JDK 21 + Android SDK for Android, Visual Studio 2022 (*Desktop development with C++*) for Windows.
 
 ### Run Locally (Offline)
 

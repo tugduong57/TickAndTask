@@ -7,7 +7,7 @@ Tài liệu này hướng dẫn cách build **Tick and Task** trên máy cá nh�
 ## 1. Yêu cầu môi trường
 
 - **Flutter**: `3.50.0+` (channel `stable`, Dart `>= 3.13.0`).
-- **Build Android**: JDK 17 + Android SDK (đã chạy `flutter doctor --android-licenses`).
+- **Build Android**: JDK 21 + Android SDK (đã chạy `flutter doctor --android-licenses`).
 - **Build Windows**: Visual Studio 2022 với workload **"Desktop development with C++"**.
 
 Kiểm tra nhanh môi trường:

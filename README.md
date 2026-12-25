@@ -122,7 +122,7 @@ Truy cập trang **[GitHub Releases](https://github.com/tugduong57/TickAndTask/r
 ### Yêu cầu
 - **Flutter `3.50.0+`** (Dart `>= 3.13.0`, channel `stable`)
 - **Windows**: Visual Studio 2022 với workload *Desktop development with C++*
-- **Android**: JDK 17 + Android SDK (`flutter doctor --android-licenses`)
+- **Android**: JDK 21 + Android SDK (`flutter doctor --android-licenses`)
 
 ### Chạy cục bộ (Offline)
 

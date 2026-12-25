@@ -10,7 +10,7 @@ Cảm ơn bạn đã quan tâm đến việc đóng góp cho **Tick and Task**! 
 
 - **Flutter**: `3.50.0+` (channel `stable`, Dart `>= 3.13.0`).
 - **Windows**: Visual Studio 2022 với workload *Desktop development with C++*.
-- **Android**: JDK 17 + Android SDK (`flutter doctor --android-licenses`).
+- **Android**: JDK 21 + Android SDK (`flutter doctor --android-licenses`).
 
 ```bash
 git clone https://github.com/tugduong57/TickAndTask.git
