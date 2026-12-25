@@ -1,0 +1,139 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- "Hôm nay" widget; filled by TodayWidgetProvider.kt.
+     Fixed header & footer heights with a scrollable ListView inside a
+     weighted FrameLayout and zero GONE/VISIBLE toggles so tapping never
+     resizes or bounces the widget frame on HyperOS/Android launchers. -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/widget_root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@drawable/widget_background">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:orientation="vertical"
+        android:paddingLeft="10dp"
+        android:paddingTop="8dp"
+        android:paddingRight="10dp"
+        android:paddingBottom="8dp">
+
+        <LinearLayout
+            android:id="@+id/widget_header"
+            android:layout_width="match_parent"
+            android:layout_height="34dp"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:paddingStart="6dp">
+
+            <TextView
+                android:id="@+id/widget_title"
+                android:layout_width="wrap_content"
+                android:layout_height="match_parent"
+                android:gravity="center_vertical"
+                android:includeFontPadding="false"
+                android:text="Hôm nay"
+                android:textColor="@color/widget_accent"
+                android:textSize="15sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/widget_summary"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_weight="1"
+                android:ellipsize="end"
+                android:gravity="center_vertical|end"
+                android:includeFontPadding="false"
+                android:maxLines="1"
+                android:paddingStart="6dp"
+                android:paddingEnd="4dp"
+                android:textColor="@color/widget_muted"
+                android:textSize="11.5sp" />
+
+            <ImageView
+                android:id="@+id/widget_refresh"
+                android:layout_width="30dp"
+                android:layout_height="30dp"
+                android:contentDescription="Làm mới"
+                android:padding="6dp"
+                android:src="@drawable/ic_widget_refresh" />
+
+            <ImageView
+                android:id="@+id/widget_add"
+                android:layout_width="30dp"
+                android:layout_height="30dp"
+                android:contentDescription="Thêm Task"
+                android:padding="5dp"
+                android:src="@drawable/ic_widget_add" />
+        </LinearLayout>
+
+        <FrameLayout
+            android:layout_width="match_parent"
+            android:layout_height="1dp"
+            android:layout_marginTop="2dp"
+            android:layout_marginBottom="2dp"
+            android:background="@color/widget_line" />
+
+        <FrameLayout
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1">
+
+            <ListView
+                android:id="@+id/widget_list"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:cacheColorHint="#00000000"
+                android:divider="@null"
+                android:dividerHeight="0dp"
+                android:fadingEdgeLength="10dp"
+                android:listSelector="#00000000"
+                android:requiresFadingEdge="vertical"
+                android:scrollbars="none" />
+        </FrameLayout>
+
+        <LinearLayout
+            android:id="@+id/widget_actions"
+            android:layout_width="match_parent"
+            android:layout_height="32dp"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:paddingStart="2dp"
+            android:paddingTop="3dp"
+            android:paddingEnd="2dp">
+
+            <TextView
+                android:id="@+id/widget_btn_add"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_marginEnd="4dp"
+                android:layout_weight="1"
+                android:background="@drawable/cal_action_primary"
+                android:ellipsize="end"
+                android:gravity="center"
+                android:includeFontPadding="false"
+                android:maxLines="1"
+                android:text="+ Thêm Task"
+                android:textColor="@color/widget_primary_text"
+                android:textSize="11sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/widget_btn_detail"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_marginStart="4dp"
+                android:layout_weight="1"
+                android:background="@drawable/cal_action_secondary"
+                android:ellipsize="end"
+                android:gravity="center"
+                android:includeFontPadding="false"
+                android:maxLines="1"
+                android:text="Chi tiết ngày ›"
+                android:textColor="@color/widget_ink"
+                android:textSize="11sp"
+                android:textStyle="bold" />
+        </LinearLayout>
+    </LinearLayout>
+</FrameLayout>

@@ -1,0 +1,6 @@
+# Copy this file to android/key.properties (never commit android/key.properties)
+# to sign release APKs/AABs with your own keystore. See docs/BUILD.md.
+storeFile=/absolute/path/to/your-release.keystore
+storePassword=CHANGE_ME
+keyAlias=tickandtask
+keyPassword=CHANGE_ME

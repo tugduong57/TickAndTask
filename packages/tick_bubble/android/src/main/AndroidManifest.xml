@@ -1,0 +1,42 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Own floating bubbles on Xiaomi / HyperOS, which do not draw
+         Android's chat bubbles (BubbleOverlayService). -->
+    <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
+
+    <application>
+        <!-- Posts a scheduled message as a bubble at its time. -->
+        <receiver
+            android:name="com.tugduong57.tick_bubble.BubbleAlarmReceiver"
+            android:exported="false" />
+        <!-- Alarms are lost on reboot and on update: set them again. -->
+        <receiver
+            android:name="com.tugduong57.tick_bubble.BubbleBootReceiver"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+            </intent-filter>
+        </receiver>
+        <!-- Keeps the floating bubbles on screen. -->
+        <service
+            android:name="com.tugduong57.tick_bubble.BubbleOverlayService"
+            android:exported="false"
+            android:foregroundServiceType="specialUse">
+            <property
+                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="Chat bubble of a scheduled message, shown over other apps until the user dismisses it" />
+        </service>
+        <!-- The opened floating bubble: the bubble screen in a panel. -->
+        <activity
+            android:name="com.tugduong57.tick_bubble.BubblePanelActivity"
+            android:exported="false"
+            android:theme="@style/TickBubblePanel"
+            android:taskAffinity="com.tugduong57.tick_and_task.bubble"
+            android:excludeFromRecents="true"
+            android:configChanges="orientation|keyboardHidden|keyboard|screenSize|smallestScreenSize|locale|layoutDirection|fontScale|screenLayout|density|uiMode"
+            android:hardwareAccelerated="true"
+            android:windowSoftInputMode="adjustResize" />
+    </application>
+</manifest>

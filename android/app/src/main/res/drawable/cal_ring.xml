@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Ring around a day with a Note ngày; tinted with the Note's color. -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="oval">
+    <!-- Transparent fill on purpose: without one, a color filter makes
+         GradientDrawable fill the whole oval (a disc, not a ring). -->
+    <solid android:color="#00000000" />
+    <stroke android:width="1.8dp" android:color="#FFFFFFFF" />
+</shape>

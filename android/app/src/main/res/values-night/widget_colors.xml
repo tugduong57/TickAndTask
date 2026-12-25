@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Same as AppColors.dark in lib/app/theme.dart. -->
+<resources>
+    <color name="widget_surface">#FF162030</color>
+    <color name="widget_ink">#FFEDF2FA</color>
+    <color name="widget_muted">#FFA5B1C4</color>
+    <color name="widget_closed">#FF7C889E</color>
+    <color name="widget_overdue">#FFEF7A72</color>
+    <color name="widget_accent">#FFFFAA6B</color>
+    <color name="widget_line">#FF2E3A4E</color>
+    <color name="widget_success">#FF7CC47F</color>
+    <color name="widget_primary">#FF9CBEF8</color>
+    <color name="widget_primary_text">#FFE6F0FF</color>
+    <color name="widget_today">#FFFF8F3F</color>
+    <color name="widget_on_today">#FF0E1521</color>
+    <color name="widget_selected">#FF213C66</color>
+    <color name="widget_primary_soft_border">#FF4A78B8</color>
+    <color name="widget_action_bg">#FF1E2B3E</color>
+    <color name="widget_card_bg">#FF1D293B</color>
+    <color name="widget_note_bg">#FF23203A</color>
+    <color name="widget_on_badge">#FF0E1521</color>
+    <color name="widget_success_soft">#FF1A3321</color>
+    <color name="widget_overdue_soft">#FF3B2023</color>
+    <color name="widget_pass_soft">#FF263042</color>
+</resources>

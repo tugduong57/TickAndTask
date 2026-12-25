@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Same as AppColors.light in lib/app/theme.dart. -->
+<resources>
+    <color name="widget_surface">#FFFFFFFF</color>
+    <color name="widget_ink">#FF16233B</color>
+    <color name="widget_muted">#FF55627A</color>
+    <color name="widget_closed">#FF7F8BA0</color>
+    <color name="widget_overdue">#FFC62828</color>
+    <!-- "Hôm nay" title: orange, like the Hôm nay tab (accentText). -->
+    <color name="widget_accent">#FFB04A00</color>
+    <color name="widget_line">#FFD4DDE6</color>
+    <color name="widget_success">#FF2E7D32</color>
+    <color name="widget_primary">#FF1565C0</color>
+    <color name="widget_primary_text">#FF1565C0</color>
+    <!-- Today on the calendar: orange fill (accent), white number. -->
+    <color name="widget_today">#FFE35000</color>
+    <color name="widget_on_today">#FFFFFFFF</color>
+    <!-- Day picked on the widget: pale blue (primarySoft). -->
+    <color name="widget_selected">#FFD6E7FB</color>
+    <color name="widget_primary_soft_border">#FF9EC5F4</color>
+    <color name="widget_action_bg">#FFF4F7FB</color>
+    <color name="widget_card_bg">#FFF7F9FC</color>
+    <color name="widget_note_bg">#FFF3F0FA</color>
+    <color name="widget_on_badge">#FFFFFFFF</color>
+    <color name="widget_success_soft">#FFE3F3E5</color>
+    <color name="widget_overdue_soft">#FFFBE9E7</color>
+    <color name="widget_pass_soft">#FFEDF0F5</color>
+    <string name="widget_description">Việc hôm nay, cuộn danh sách, xem chi tiết và tick ngay trên màn hình chính</string>
+    <string name="calendar_widget_description">Lịch với vòng tròn chia ngăn theo trạng thái task và chấm Note ngày; cuộn task, xem chi tiết, thêm Task</string>
+</resources>

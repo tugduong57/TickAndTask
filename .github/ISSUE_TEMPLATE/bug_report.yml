@@ -1,0 +1,49 @@
+name: Báo lỗi (Bug Report)
+description: Báo cáo sự cố khi sử dụng hoặc build Tick and Task
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: Cảm ơn bạn đã báo lỗi! Vui lòng điền đầy đủ thông tin để chúng tôi tái hiện nhanh nhất.
+  - type: dropdown
+    id: platform
+    attributes:
+      label: Nền tảng (Platform)
+      options:
+        - Android
+        - Windows
+        - Cả Android & Windows
+        - Build / CI
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Phiên bản ứng dụng & Hệ điều hành
+      placeholder: "VD: v1.0.0 (commit abc1234) — Android 15 / Windows 11"
+    validations:
+      required: true
+  - type: textarea
+    id: description
+    attributes:
+      label: Mô tả lỗi
+      description: Điều gì đã xảy ra và bạn kỳ vọng điều gì?
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Các bước tái hiện
+      placeholder: |
+        1. Mở tab ...
+        2. Bấm vào ...
+        3. Thấy lỗi ...
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Nhật ký đồng bộ / Log lỗi (tùy chọn)
+      description: Nếu lỗi liên quan đến đồng bộ, dán nội dung từ Cài đặt -> Nhật ký đồng bộ (nhớ ẩn email/thông tin cá nhân).
+      render: text

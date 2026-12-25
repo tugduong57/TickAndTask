@@ -1,0 +1,406 @@
+# Automated Release Build for Android (APK / optional AAB) and Windows (ZIP).
+#
+# - Push to `main`: builds clean Android & Windows packages when app code or
+#   build files change, and updates the rolling `latest` pre-release on GitHub
+#   Releases (with SHA256SUMS.txt).
+# - Push tag `v*.*.*`: builds versioned release packages and creates a GitHub
+#   Release (auto-detecting pre-release tags containing `-`) with matching
+#   --build-name / --build-number.
+# - Workflow Dispatch: manual build with optional Release publish & AAB toggle.
+#
+# Optional Repository Secrets (Settings -> Secrets and variables -> Actions):
+#   OAUTH_JSON                Content of config/oauth.json for Google Sync.
+#                             WARNING: Do NOT store personal OAuth secrets in a
+#                             public repository's published binaries. Without it,
+#                             builds are 100% functional offline-ready packages.
+#   ANDROID_KEYSTORE_BASE64   Base64-encoded release keystore (.jks/.keystore).
+#   ANDROID_KEYSTORE_PASSWORD Keystore password (required when keystore is set).
+#   ANDROID_KEY_ALIAS         Key alias (required when keystore is set).
+#   ANDROID_KEY_PASSWORD      Key password (required when keystore is set).
+name: Release
+
+on:
+  push:
+    branches: [main]
+    tags:
+      - 'v*.*.*'
+  workflow_dispatch:
+    inputs:
+      publish_release:
+        description: 'Publish artifacts to GitHub Releases'
+        type: boolean
+        default: true
+      build_aab:
+        description: 'Also build Android App Bundle (.aab)'
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref_type != 'tag' }}
+
+env:
+  FLUTTER_VERSION: '3.50.0'
+
+jobs:
+  should-build:
+    name: Check Build Trigger
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      run: ${{ steps.check.outputs.run }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Decide whether to build
+        id: check
+        env:
+          BEFORE_SHA: ${{ github.event.before }}
+        run: |
+          if [[ "${GITHUB_EVENT_NAME}" == "workflow_dispatch" || "${GITHUB_REF_TYPE}" == "tag" ]]; then
+            echo "run=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          # Initial push or unreachable base commit (e.g. force-push) -> always build.
+          if [[ -z "$BEFORE_SHA" || "$BEFORE_SHA" == "0000000000000000000000000000000000000000" ]] || \
+             ! git cat-file -e "${BEFORE_SHA}^{commit}" 2>/dev/null; then
+            echo "run=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          # Inspect all commits in the push; skip rebuild only if every changed file is docs/templates.
+          changed=$(git diff --name-only "${BEFORE_SHA}..${GITHUB_SHA}" | grep -Ev '^(docs/|.*\.md$|LICENSE$|\.github/(ISSUE_TEMPLATE/|PULL_REQUEST_TEMPLATE\.md|dependabot\.yml))' || true)
+          if [ -n "$changed" ]; then
+            echo "run=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "run=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::Docs-only push on main; skipping release build."
+          fi
+
+  build-android:
+    name: Build Android (APK)
+    needs: should-build
+    if: needs.should-build.outputs.run == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    outputs:
+      oauth_enabled: ${{ steps.config.outputs.oauth_enabled }}
+      signed_release: ${{ steps.config.outputs.signed_release }}
+      version_label: ${{ steps.meta.outputs.version_label }}
+      aab_built: ${{ steps.meta.outputs.aab_built }}
+    steps:
+      - name: Free disk space
+        run: |
+          sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/share/boost \
+            /opt/hostedtoolcache/CodeQL /usr/local/lib/node_modules
+          df -h /
+
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: stable
+          cache: true
+
+      - name: Determine build version
+        id: meta
+        run: |
+          short="${GITHUB_SHA::7}"
+          if [[ "${GITHUB_REF_TYPE}" == "tag" ]]; then
+            ver="${GITHUB_REF_NAME#v}"
+            echo "version_label=${GITHUB_REF_NAME}" >> "$GITHUB_OUTPUT"
+            echo "build_args=--build-name=${ver%%-*} --build-number=${GITHUB_RUN_NUMBER}" >> "$GITHUB_OUTPUT"
+            echo "aab_built=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "version_label=${short}" >> "$GITHUB_OUTPUT"
+            echo "build_args=" >> "$GITHUB_OUTPUT"
+            if [[ "${{ inputs.build_aab }}" == "true" ]]; then
+              echo "aab_built=true" >> "$GITHUB_OUTPUT"
+            else
+              echo "aab_built=false" >> "$GITHUB_OUTPUT"
+            fi
+          fi
+
+      - name: Configure optional OAuth & release signing
+        id: config
+        env:
+          OAUTH_JSON: ${{ secrets.OAUTH_JSON }}
+          KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          STORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          if [ -n "$OAUTH_JSON" ]; then
+            printf '%s' "$OAUTH_JSON" > config/oauth.json
+            echo "define=--dart-define-from-file=config/oauth.json" >> "$GITHUB_OUTPUT"
+            echo "oauth_enabled=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "define=" >> "$GITHUB_OUTPUT"
+            echo "oauth_enabled=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::OAUTH_JSON not configured: building offline-ready APK without bundled Google OAuth credentials."
+          fi
+
+          if [ -n "$KEYSTORE_B64" ]; then
+            if [ -z "$STORE_PASSWORD" ] || [ -z "$KEY_ALIAS" ] || [ -z "$KEY_PASSWORD" ]; then
+              echo "::error::ANDROID_KEYSTORE_BASE64 is set, so ANDROID_KEYSTORE_PASSWORD, ANDROID_KEY_ALIAS, and ANDROID_KEY_PASSWORD must all be configured."
+              exit 1
+            fi
+            printf '%s' "$KEYSTORE_B64" | tr -d '\r\n ' | base64 -d > "$RUNNER_TEMP/release.keystore"
+            cat > android/key.properties <<EOF
+          storeFile=$RUNNER_TEMP/release.keystore
+          storePassword=$STORE_PASSWORD
+          keyAlias=$KEY_ALIAS
+          keyPassword=$KEY_PASSWORD
+          EOF
+            echo "signed_release=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "signed_release=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::ANDROID_KEYSTORE_BASE64 not configured: signing APK with ephemeral Gradle debug key fallback."
+          fi
+
+      # Cap Gradle/Kotlin daemon memory conservatively on shared CI runners.
+      - name: Tune Gradle memory for CI runner
+        run: |
+          mkdir -p ~/.gradle
+          cat >> ~/.gradle/gradle.properties <<'EOF'
+          org.gradle.jvmargs=-Xmx3g -XX:MaxMetaspaceSize=1g -XX:+HeapDumpOnOutOfMemoryError
+          kotlin.daemon.jvmargs=-Xmx1536m
+          org.gradle.workers.max=2
+          EOF
+          free -h
+
+      - run: flutter pub get
+
+      - name: Build Android APKs (split per ABI)
+        run: |
+          flutter build apk --release --split-per-abi \
+            ${{ steps.meta.outputs.build_args }} \
+            ${{ steps.config.outputs.define }}
+          ver="${{ steps.meta.outputs.version_label }}"
+          mkdir -p dist
+          cp build/app/outputs/flutter-apk/app-arm64-v8a-release.apk \
+            "dist/TickAndTask-${ver}-android-arm64-v8a.apk"
+          cp build/app/outputs/flutter-apk/app-armeabi-v7a-release.apk \
+            "dist/TickAndTask-${ver}-android-armeabi-v7a.apk"
+          ls -lh dist
+
+      - name: Build Android App Bundle (optional)
+        if: steps.meta.outputs.aab_built == 'true'
+        run: |
+          flutter build appbundle --release \
+            ${{ steps.meta.outputs.build_args }} \
+            ${{ steps.config.outputs.define }}
+          ver="${{ steps.meta.outputs.version_label }}"
+          cp build/app/outputs/bundle/release/app-release.aab \
+            "dist/TickAndTask-${ver}-android.aab"
+          ls -lh dist
+
+      - name: Upload Android build artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: android-dist
+          path: dist/*
+          retention-days: 14
+
+  build-windows:
+    name: Build Windows (EXE ZIP)
+    needs: should-build
+    if: needs.should-build.outputs.run == 'true'
+    runs-on: windows-latest
+    timeout-minutes: 45
+    outputs:
+      oauth_enabled: ${{ steps.config.outputs.oauth_enabled }}
+      version_label: ${{ steps.meta.outputs.version_label }}
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: stable
+          cache: true
+
+      - name: Determine build version
+        id: meta
+        run: |
+          short="${GITHUB_SHA::7}"
+          if [[ "${GITHUB_REF_TYPE}" == "tag" ]]; then
+            ver="${GITHUB_REF_NAME#v}"
+            echo "version_label=${GITHUB_REF_NAME}" >> "$GITHUB_OUTPUT"
+            echo "build_args=--build-name=${ver%%-*} --build-number=${GITHUB_RUN_NUMBER}" >> "$GITHUB_OUTPUT"
+          else
+            echo "version_label=${short}" >> "$GITHUB_OUTPUT"
+            echo "build_args=" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Configure optional OAuth
+        id: config
+        env:
+          OAUTH_JSON: ${{ secrets.OAUTH_JSON }}
+        run: |
+          if [ -n "$OAUTH_JSON" ]; then
+            printf '%s' "$OAUTH_JSON" > config/oauth.json
+            echo "define=--dart-define-from-file=config/oauth.json" >> "$GITHUB_OUTPUT"
+            echo "oauth_enabled=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "define=" >> "$GITHUB_OUTPUT"
+            echo "oauth_enabled=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::OAUTH_JSON not configured: building offline-ready Windows package without bundled Google OAuth credentials."
+          fi
+
+      - run: flutter pub get
+
+      - name: Build Windows release
+        run: |
+          flutter build windows --release \
+            ${{ steps.meta.outputs.build_args }} \
+            ${{ steps.config.outputs.define }}
+
+      - name: Package Windows ZIP
+        shell: pwsh
+        run: |
+          $ver = "${{ steps.meta.outputs.version_label }}"
+          New-Item -ItemType Directory -Force dist | Out-Null
+          $zip = "dist/TickAndTask-$ver-windows-x64.zip"
+          Compress-Archive -Path build/windows/x64/runner/Release/* -DestinationPath $zip
+          Get-ChildItem dist
+
+      - name: Upload Windows build artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: windows-dist
+          path: dist/*
+          retention-days: 14
+
+  publish-release:
+    name: Publish GitHub Release
+    needs: [build-android, build-windows]
+    if: github.event_name != 'workflow_dispatch' || inputs.publish_release == true
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Download Android artifacts
+        uses: actions/download-artifact@v4
+        with:
+          name: android-dist
+          path: release-assets
+
+      - name: Download Windows artifacts
+        uses: actions/download-artifact@v4
+        with:
+          name: windows-dist
+          path: release-assets
+
+      - name: Generate SHA256SUMS.txt
+        run: |
+          cd release-assets
+          rm -f SHA256SUMS.txt
+          sha256sum TickAndTask-* > SHA256SUMS.txt
+          cat SHA256SUMS.txt
+
+      - name: Publish Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          OAUTH_ANDROID: ${{ needs.build-android.outputs.oauth_enabled }}
+          OAUTH_WINDOWS: ${{ needs.build-windows.outputs.oauth_enabled }}
+          SIGNED_RELEASE: ${{ needs.build-android.outputs.signed_release }}
+          AAB_BUILT: ${{ needs.build-android.outputs.aab_built }}
+          VER: ${{ needs.build-android.outputs.version_label }}
+        run: |
+          BUILD_TIME=$(TZ=Asia/Ho_Chi_Minh date '+%H:%M %d/%m/%Y (UTC+7)')
+          SHORT_SHA="${GITHUB_SHA::7}"
+
+          if [ "$OAUTH_ANDROID" = "true" ] && [ "$OAUTH_WINDOWS" = "true" ]; then
+            SYNC_NOTE="Google Sync: Enabled (OAuth configured)"
+          else
+            SYNC_NOTE="Offline-ready build (không nhúng Google OAuth credentials vào bản phát hành công khai; xem \`docs/GOOGLE_SYNC_SETUP.md\` để tự build kèm đồng bộ Google Sheets/Drive)"
+          fi
+
+          if [ "$SIGNED_RELEASE" = "true" ]; then
+            SIGN_NOTE="Android Signing: Release keystore (cài đè cập nhật trực tiếp không mất dữ liệu)"
+          else
+            SIGN_NOTE="Android Signing: Ephemeral debug key (mỗi lượt CI tạo khóa tạm khác nhau — nếu muốn nâng cấp đè trên Android không mất dữ liệu, hãy thêm secret \`ANDROID_KEYSTORE_BASE64\` hoặc tự build với keystore cố định theo \`docs/BUILD.md\`)"
+          fi
+
+          AAB_LINE=""
+          if [ "$AAB_BUILT" = "true" ]; then
+            AAB_LINE="- **Android App Bundle**: \`TickAndTask-${VER}-android.aab\`"
+          fi
+
+          cat > release_notes.md <<EOF
+          ## Tick and Task — Build \`${VER}\`
+
+          - **Commit**: \`${SHORT_SHA}\`
+          - **Thời điểm build**: ${BUILD_TIME}
+          - **Chế độ dữ liệu**: ${SYNC_NOTE}
+          - **Ký APK**: ${SIGN_NOTE}
+
+          ### Hướng dẫn cài đặt nhanh
+          - **Android (64-bit, đa số máy từ 2017+)**: Tải \`TickAndTask-${VER}-android-arm64-v8a.apk\` và mở để cài.
+          - **Android (32-bit cũ)**: Tải \`TickAndTask-${VER}-android-armeabi-v7a.apk\`.
+          ${AAB_LINE}
+          - **Windows (x64)**: Tải \`TickAndTask-${VER}-windows-x64.zip\`, giải nén toàn bộ ra một thư mục rồi chạy \`tick_and_task.exe\` (giữ nguyên các file \`.dll\` và thư mục \`data\` bên cạnh).
+          - **Kiểm tra toàn vẹn**: Đối chiếu mã băm trong \`SHA256SUMS.txt\`.
+          EOF
+
+          if [[ "${GITHUB_REF_TYPE}" == "tag" ]]; then
+            PRERELEASE_FLAG=""
+            if [[ "${GITHUB_REF_NAME}" == *-* ]]; then
+              PRERELEASE_FLAG="--prerelease"
+            fi
+            if gh release view "${GITHUB_REF_NAME}" >/dev/null 2>&1; then
+              gh release upload "${GITHUB_REF_NAME}" release-assets/* --clobber
+              gh release edit "${GITHUB_REF_NAME}" \
+                --title "Tick and Task ${GITHUB_REF_NAME}" \
+                --notes-file release_notes.md \
+                $PRERELEASE_FLAG
+            else
+              gh release create "${GITHUB_REF_NAME}" release-assets/* \
+                --target "$GITHUB_SHA" \
+                --title "Tick and Task ${GITHUB_REF_NAME}" \
+                --notes-file release_notes.md \
+                $PRERELEASE_FLAG
+            fi
+          else
+            # Update rolling `latest` pre-release in place (no delete window),
+            # cleaning up stale assets from earlier commit SHAs after upload.
+            if gh release view latest >/dev/null 2>&1; then
+              OLD_ASSETS=$(gh release view latest --json assets --jq '.assets[].name')
+              gh release upload latest release-assets/* --clobber
+              gh release edit latest \
+                --target "$GITHUB_SHA" \
+                --prerelease \
+                --title "Tick and Task — Latest Build (${SHORT_SHA})" \
+                --notes-file release_notes.md
+              for old in $OLD_ASSETS; do
+                if [ ! -f "release-assets/$old" ]; then
+                  gh release delete-asset latest "$old" --yes || true
+                fi
+              done
+            else
+              gh release create latest release-assets/* \
+                --target "$GITHUB_SHA" \
+                --prerelease \
+                --title "Tick and Task — Latest Build (${SHORT_SHA})" \
+                --notes-file release_notes.md
+            fi
+          fi

@@ -1,0 +1,19 @@
+name: tick_bubble
+description: "Android chat bubbles for Tick and Task's scheduled messages."
+version: 0.1.0
+publish_to: 'none'
+
+environment:
+  sdk: ^3.13.0
+  flutter: ">=3.3.0"
+
+dependencies:
+  flutter:
+    sdk: flutter
+
+flutter:
+  plugin:
+    platforms:
+      android:
+        package: com.tugduong57.tick_bubble
+        pluginClass: TickBubblePlugin

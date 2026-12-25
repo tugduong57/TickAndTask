@@ -1,0 +1,17 @@
+-keep class com.tugduong57.tick_and_task.CalendarWidgetProvider { *; }
+-keep class com.tugduong57.tick_and_task.CalendarWidgetProvider$* { *; }
+-keep class com.tugduong57.tick_and_task.CalendarListService { *; }
+-keep class com.tugduong57.tick_and_task.CalendarWidgetItems { *; }
+-keep class com.tugduong57.tick_and_task.CalendarWidgetItems$* { *; }
+-keep class com.tugduong57.tick_and_task.TodayWidgetProvider { *; }
+-keep class com.tugduong57.tick_and_task.TodayWidgetProvider$* { *; }
+-keep class com.tugduong57.tick_and_task.TodayListService { *; }
+-keep class com.tugduong57.tick_and_task.TodayWidgetItems { *; }
+-keep class com.tugduong57.tick_and_task.TodayWidgetItems$* { *; }
+-keep class com.tugduong57.tick_and_task.WidgetActionReceiver { *; }
+-keep class com.tugduong57.tick_and_task.WidgetActionWorker { *; }
+-keep class com.tugduong57.tick_and_task.WidgetEngineHost { *; }
+-keep class com.tugduong57.tick_and_task.WidgetRowActionActivity { *; }
+-keep class com.tugduong57.tick_and_task.DayTasksActivity { *; }
+-keep class com.tugduong57.tick_and_task.QuickAddActivity { *; }
+-keep class es.antonborri.home_widget.** { *; }

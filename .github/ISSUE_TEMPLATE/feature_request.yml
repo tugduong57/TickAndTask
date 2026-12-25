@@ -1,0 +1,29 @@
+name: Đề xuất tính năng (Feature Request)
+description: Đề xuất tính năng mới hoặc cải tiến UI/UX cho Tick and Task
+title: "[Feature]: "
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: Nhu cầu hoặc vấn đề hiện tại
+      description: Tính năng này giải quyết tình huống nào khi bạn quản lý deadline hằng ngày?
+    validations:
+      required: true
+  - type: textarea
+    id: solution
+    attributes:
+      label: Giải pháp mong muốn
+      description: Mô tả ngắn gọn cách hoạt động hoặc giao diện bạn kỳ vọng.
+    validations:
+      required: true
+  - type: dropdown
+    id: platform
+    attributes:
+      label: Nền tảng áp dụng
+      options:
+        - Cả Android & Windows
+        - Android (Widget / Nhắc nhở / Bong bóng)
+        - Windows (Desktop / Phím tắt)
+    validations:
+      required: false
